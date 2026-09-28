@@ -6,7 +6,7 @@ jobs:
     permissions:
       contents: write
     with:
-      # htest/regress.sh 用上游的 Makefile 编 Verilator 测试台
-      apt: verilator
+      # htest/regress.sh 用上游的 Makefile 编 Verilator 测试台；测试台 force 自己的输入口，apt 的 5.020 不支持
+      verilator: v5.032
       # 上游挂着 picolibc 与 riscv-dv，预编译的测试程序用不到它们
       nested-subs: none
