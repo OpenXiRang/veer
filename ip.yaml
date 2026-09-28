@@ -1,0 +1,121 @@
+name: cores-veer-el2
+version: 0.1.0
+spec: '0.1'
+kind: ip
+lang: sv
+identity:
+  slug: cores-veer-el2-tapeout-foreign
+  display_name: VeeR EL2
+  summary: 'CHIPS Alliance''s VeeR EL2, a two-stage RV32IMC core with the Zb extensions, taken as a black box.'
+  category: processor
+  subcategories:
+  - riscv
+  ip_family: veer
+  integration_profile: []
+  maturity: planned
+contract:
+  version: 1
+  ctrl:
+    shape: none
+    aw: 32
+    dw: 32
+features:
+  # 配置在上游是 veer.config 生成的一份 snapshot，参数 pt 是个结构体，-G 碰不到；
+  # 两份 snapshot 都由 snap 生成，这里按旋钮挑一份
+  userMode: { type: bool, default: false, desc: U 态与 Smepmp，照上游回归 priv=1 那一档 }
+emit:
+- kind: foreign
+  lang: sv
+  # el2_veer_wrapper 的存储走 SystemVerilog 接口口，作顶层时悬空展不开；测试台这一层把核与存储包在一起，口都是普通信号
+  top: veer_wrapper
+  setup: snap
+  # common_defines.vh 里的宏各文件直接用
+  unit: single
+  rtl:
+  - { flist: build/snapshots/u0/xr.f, when: { userMode: false } }
+  - { flist: build/snapshots/u1/xr.f, when: { userMode: true } }
+  - third_party/cores-veer-el2/design/include/el2_def.sv
+  - { flist: third_party/cores-veer-el2/design/flist, env: { RV_ROOT: third_party/cores-veer-el2 } }
+  # 测试台的 Flist 用 -y design/lib 找到这几个，design/flist 没列
+  - third_party/cores-veer-el2/design/lib/ahb_to_axi4.sv
+  - third_party/cores-veer-el2/design/lib/axi4_to_ahb.sv
+  - third_party/cores-veer-el2/design/lib/el2_prim_buf.sv
+  - third_party/cores-veer-el2/design/lib/el2_prim_generic_buf.sv
+  - third_party/cores-veer-el2/testbench/veer_wrapper.sv
+  includes:
+  - third_party/cores-veer-el2/design/include
+  - third_party/cores-veer-el2/design/lib
+  - third_party/cores-veer-el2/testbench
+  defines: [RV_OPENSOURCE]
+  clock:
+    port: clk
+  reset:
+    port: rst_l
+    active: low
+    sync: false
+  ports:
+  - endpoint: ifu
+    kind: transaction
+    role: manager
+    profile: axi4
+    prefix: ifu_axi_
+  - endpoint: lsu
+    kind: transaction
+    role: manager
+    profile: axi4
+    prefix: lsu_axi_
+  # 调试器借核访问系统总线
+  - endpoint: sb
+    kind: transaction
+    role: manager
+    profile: axi4
+    prefix: sb_axi_
+  - endpoint: dma
+    kind: transaction
+    role: target
+    profile: axi4
+    prefix: dma_axi_
+  - endpoint: dmi
+    kind: transaction
+    role: target
+    profile: veer-dmi
+    prefix: dmi_
+  - endpoint: jtag
+    kind: physical
+    type: Jtag
+    prefix: jtag_
+  - endpoint: irq
+    kind: event
+    role: sink
+    map:
+      timer: timer_int
+      soft: soft_int
+      nmi: nmi_int
+      ext: extintsrc_req
+  - endpoint: pins
+    kind: physical
+    type: VeerPins
+    map:
+      coreId: core_id
+      rstVec: rst_vec
+      nmiVec: nmi_vec
+      dbgRstL: dbg_rst_l
+      scanMode: scan_mode
+      mbistMode: mbist_mode
+  limits:
+  - 配置只有两档（U 态关与开），其余照上游回归的 COMMON_PARAMS：Zba/Zbb/Zbc/Zbe/Zbf/Zbp/Zbr/Zbs 全开、fpga_optimize=0；预编译的测试程序是按它编的
+  - 存储 ICCM、DCCM、I-cache 用上游的行为模型（el2_mem），流片要换宏
+  - 另有 trace、停机握手、MPC、性能计数与存储观测口本版不声明成端点
+tasks:
+  snap:
+    desc: 照上游回归的配置用 veer.config 生成两份 snapshot（U 态关与开）
+    run: bash htest/snap.sh
+  regress:
+    desc: 上游回归清单里有预编译程序的那些，用上游的 Makefile 编一次 Verilator 测试台逐个跑
+    run: bash htest/regress.sh {{knob.userMode}} {{out}}
+test:
+  upstream:
+  - { name: regress, task: regress, timeout: 3600 }
+targets:
+  foreign:
+    driver: foreign

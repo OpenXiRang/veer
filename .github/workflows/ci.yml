@@ -1,0 +1,12 @@
+name: ci
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  ip:
+    uses: Tape-Out/.github/.github/workflows/ip.yml@main
+    permissions:
+      contents: write
+    with:
+      # htest/regress.sh 用上游的 Makefile 编 Verilator 测试台
+      apt: verilator
+      # 上游挂着 picolibc 与 riscv-dv，预编译的测试程序用不到它们
+      nested-subs: none
