@@ -22,7 +22,7 @@ for t in $tests; do
   rm -f program.hex
   # 不存在的前缀：工具链找不到时上游的 Makefile 才用预编译的 hex，否则要去编 picolibc
   make -f "$RV_ROOT/tools/Makefile" verilator TEST=$t CONF_PARAMS="$cp" TB_EXTRA_ARGS=--test-halt \
-       VERILATOR_SKIP_WARNINGS="-Wno-IMPLICITSTATIC -Wno-ASCRANGE -Wno-CASEINCOMPLETE -Wno-INITIALDLY -Wno-WIDTH -Wno-UNOPTFLAT -Wno-SIDEEFFECT -Wno-LATCH -Wno-UNSUPPORTED" GCC_PREFIX=xr-no-toolchain > $t.log 2>&1 || true
+       VERILATOR_EXTRA_ARGS="--bbox-unsup" GCC_PREFIX=xr-no-toolchain > $t.log 2>&1 || true
   n=$((n + 1))
   grep -q TEST_PASSED $t.log || { echo "FAIL $t：$(grep -m1 -E 'TEST_FAILED|Error|error' $t.log || tail -1 $t.log)"; bad=$((bad + 1)); }
 done
