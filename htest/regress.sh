@@ -16,13 +16,14 @@ if [ "$1" = True ]; then
   tests="$tests csr_access csr_mstatus csr_mseccfg modesw insns perf_counters"
 fi
 mkdir -p "$O"
+grep -v -E '(_cov_if\.sv|_cov_bind\.sv|_fcov_bind\.sv)$' "$RV_ROOT/testbench/flist" > "$O/flist"
 cd "$O"
 n=0; bad=0
 for t in $tests; do
   rm -f program.hex
   # 不存在的前缀：工具链找不到时上游的 Makefile 才用预编译的 hex，否则要去编 picolibc
   make -f "$RV_ROOT/tools/Makefile" verilator TEST=$t CONF_PARAMS="$cp" TB_EXTRA_ARGS=--test-halt \
-       VERILATOR_EXTRA_ARGS="--bbox-unsup" GCC_PREFIX=xr-no-toolchain > $t.log 2>&1 || true
+       DUT_FILELIST="$O/flist" GCC_PREFIX=xr-no-toolchain > $t.log 2>&1 || true
   n=$((n + 1))
   grep -q TEST_PASSED $t.log || { echo "FAIL $t：$(grep -m1 -E 'TEST_FAILED|Error|error' $t.log || tail -1 $t.log)"; bad=$((bad + 1)); }
 done
