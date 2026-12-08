@@ -12,3 +12,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    with:
+      # Upstream main (f9660c1+) breaks regress 14/14; hold pinned eb1eee2 until upstream stabilizes.
+      hold: third_party/cores-veer-el2
