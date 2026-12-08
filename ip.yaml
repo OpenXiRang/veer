@@ -1,10 +1,10 @@
-name: cores-veer-el2
+name: veer
 version: 0.1.0
 spec: '0.3'
 kind: ip
 lang: sv
 identity:
-  slug: cores-veer-el2-tapeout-foreign
+  slug: veer-xirang-foreign
   display_name: VeeR EL2
   summary: 'CHIPS Alliance''s VeeR EL2, a two-stage RV32IMC core with the Zb extensions, taken as a black box.'
   category: processor
